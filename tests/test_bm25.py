@@ -43,5 +43,43 @@ class TestBM25Ranker(unittest.TestCase):
         self.assertGreater(results[0].score, results[1].score)
 
 
+    def test_quoted_phrase_with_no_match_returns_nothing(self):
+        index = InvertedIndex()
+        # Both words exist in the corpus, but never next to each other.
+        index.add_document(
+            1,
+            "Cloud Talk",
+            "Distributed computing is popular. Many systems run in the cloud today."
+        )
+        index.add_document(
+            2,
+            "Remote Work",
+            "Systems are everywhere now. Distributed teams work remotely."
+        )
+
+        ranker = BM25Ranker(index)
+        # A quoted phrase that matches no document must return no results,
+        # not silently fall back to bag-of-words results for the two words.
+        self.assertEqual(ranker.search('"distributed systems"'), [])
+        # The unquoted query still returns both documents.
+        self.assertEqual(len(ranker.search("distributed systems")), 2)
+
+    def test_quoted_phrase_with_match_returns_only_matching_docs(self):
+        index = InvertedIndex()
+        index.add_document(
+            1,
+            "Distributed Systems Intro",
+            "Distributed systems are hard. This guide explains distributed systems from scratch."
+        )
+        index.add_document(
+            2,
+            "Systems Talk",
+            "Distributed computing is popular. Many systems run in the cloud today."
+        )
+
+        ranker = BM25Ranker(index)
+        results = ranker.search('"distributed systems"')
+        self.assertEqual([r.doc_id for r in results], [1])
+
 if __name__ == "__main__":
     unittest.main()

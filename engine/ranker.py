@@ -74,8 +74,11 @@ class BM25Ranker:
             phrase_tokens = [t[0] for t in self.index.preprocessor.process(phrase_str)]
             if len(phrase_tokens) > 1:
                 matched_phrase_docs = self.index.match_phrase(phrase_tokens)
-                if matched_phrase_docs:
-                    candidate_doc_ids.intersection_update(matched_phrase_docs)
+                # A quoted phrase that matches no document must return no
+                # results: intersecting with the empty set enforces that.
+                # (Before, the empty match was skipped and the quotes were
+                # silently ignored, falling back to bag-of-words results.)
+                candidate_doc_ids.intersection_update(matched_phrase_docs)
 
         if not candidate_doc_ids:
             return []
